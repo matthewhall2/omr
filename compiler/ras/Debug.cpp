@@ -1865,7 +1865,7 @@ const char *TR_Debug::getStaticName(TR::SymbolReference *symRef)
 static const char *commonNonhelperSymbolNames[] = { "<contiguousArraySize>", "<discontiguousArraySize>",
     "<arrayClassRomPtr>", "<classRomPtr>", "<javaLangClassFromClass>", "<classFromJavaLangClass>",
     "<addressOfClassOfMethod>", "<ramStaticsFromClass>", "<componentClass>", "<componentClassAsPrimitive>", "<isArray>",
-    "<isClassDepthAndFlags>", "<isClassModifiers>", "<isCastClassCache>", "<isClassSuperclasses>",
+    "<isClassDepthAndFlags>", "<isClassDepth>", "<isClassModifiers>", "<isCastClassCache>", "<isClassSuperclasses>",
     "<isClassSuperclassElement>", "<initializeStatusFromClass>", "<isClassFlags>", "<vft>", "<currentThread>",
     "<recompilationCounter>", "<excp>", "<indexableSize>", "<resolveCheck>", "<arrayTranslate>",
     "<arrayTranslateAndTest>", "<long2String>", "<bitOpMem>", "<reverseLoad>", "<reverseStore>",

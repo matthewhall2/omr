@@ -114,6 +114,7 @@ public:
         componentClassAsPrimitiveSymbol,
         isArraySymbol,
         isClassDepthAndFlagsSymbol,
+        isClassDepthSymbol,
         isClassModifiersSymbol,
         isCastClassCacheSymbol,
         isClassSuperclassesSymbol,

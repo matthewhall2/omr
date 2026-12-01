@@ -674,6 +674,35 @@ TR::SymbolReference *OMR::SymbolReferenceTable::createKnownStaticDataSymbolRef(v
     return new (trHeapMemory()) TR::SymbolReference(self(), sym);
 }
 
+TR::SymbolReference *OMR::SymbolReferenceTable::createSiteDataCellSymbolRef(TR::DataType type)
+{
+    TR_ASSERT_FATAL(type == TR::Int32 || type == TR::Int64 || type == TR::Address,
+        "createSiteDataCellSymbolRef: unsupported cell type %s", type.toString());
+
+    // Proof of concept: only the Z code generator knows how to materialize the cell. Elsewhere the symbol has a
+    // NULL static address, so an access would silently read or write address 0.
+    TR_ASSERT_FATAL(comp()->target().cpu.isZ(), "createSiteDataCellSymbolRef: site data cells are only supported on Z");
+
+    // The static address is intentionally NULL: the cell is allocated by the code generator, so its
+    // address is not known when the IL is built.
+    TR::StaticSymbol *sym = TR::StaticSymbol::create(trHeapMemory(), type);
+    sym->setStaticAddress(NULL);
+    sym->setNotCollected(); // the cell is not a GC root, even when it holds an address
+    sym->setNotDataAddress(); // no TR_DataAddress relocation: the cell moves with the body
+    sym->setIsSiteDataCell();
+    TR::SymbolReference *symRef = new (trHeapMemory()) TR::SymbolReference(self(), sym);
+
+    // Add the symref to the statics lists so that it gets correct aliasing info: the cell is mutable, so loads of it
+    // must not be treated as invariant
+    if (type == TR::Address)
+        aliasBuilder.addressStaticSymRefs().set(symRef->getReferenceNumber());
+    else if (type == TR::Int32)
+        aliasBuilder.intStaticSymRefs().set(symRef->getReferenceNumber());
+    else
+        aliasBuilder.nonIntPrimitiveStaticSymRefs().set(symRef->getReferenceNumber());
+    return symRef;
+}
+
 #ifdef TR_ALLOW_NON_CONST_KNOWN_OBJECTS
 
 TR::SymbolReference *OMR::SymbolReferenceTable::createKnownStaticDataSymbolRef(void *dataAddress, TR::DataType type,

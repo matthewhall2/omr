@@ -339,6 +339,16 @@ public:
 
     bool isExitEventHookAddress() { return _flags2.testAny(ExitEventHookAddress); }
 
+    /**
+     * \brief
+     *    Marks a static symbol as a single mutable data cell that lives inside the compiled
+     *    body of the method (for example a per-site cache slot). The symbol has no meaningful
+     *    static address; the code generator is responsible for materializing the storage.
+     */
+    void setIsSiteDataCell() { _flags2.set(SiteDataCell); }
+
+    bool isSiteDataCell() { return _flags2.testAny(SiteDataCell); }
+
     inline bool isNamed();
 
     // flag methods specific to Autos
@@ -700,7 +710,7 @@ public:
          * and invokehandle bytecodes.
          */
         DummyResolvedMethod = 0x00010000,
-        // Available = 0x00020000,
+        SiteDataCell = 0x00020000, // isStatic only: mutable cell the code generator allocates in the method body
         CatchBlockCounter = 0x00040000,
         EnterEventHookAddress = 0x00080000,
         ExitEventHookAddress = 0x00100000,

@@ -7337,9 +7337,10 @@ bool relativeLongLoadHelper(TR::CodeGenerator *cg, TR::Node *node, TR::Register 
         ? reinterpret_cast<uintptr_t>(symRef->getSymbol()->getStaticSymbol()->getStaticAddress())
         : 0;
 
-    if (symbol->isStatic() && !symRef->isUnresolved() && !cg->comp()->compileRelocatableCode()
-        && cg->canUseRelativeLongInstructions(staticAddress) && !node->getOpCode().isIndirect()
-        && !cg->getConditionalMovesEvaluationMode()) {
+    // A site data cell has no static address: it is addressed through its writable data snippet
+    if (symbol->isStatic() && !symbol->isSiteDataCell() && !symRef->isUnresolved()
+        && !cg->comp()->compileRelocatableCode() && cg->canUseRelativeLongInstructions(staticAddress)
+        && !node->getOpCode().isIndirect() && !cg->getConditionalMovesEvaluationMode()) {
         TR::InstOpCode::Mnemonic op = TR::InstOpCode::bad;
         if (node->getType().isInt32() || (!(cg->comp()->target().is64Bit()) && node->getType().isAddress())) {
             op = TR::InstOpCode::LRL;
@@ -7604,9 +7605,10 @@ bool relativeLongStoreHelper(TR::CodeGenerator *cg, TR::Node *node, TR::Node *va
         ? reinterpret_cast<uintptr_t>(symRef->getSymbol()->getStaticSymbol()->getStaticAddress())
         : 0;
 
-    if (symbol->isStatic() && !symRef->isUnresolved() && !cg->comp()->compileRelocatableCode()
-        && cg->canUseRelativeLongInstructions(staticAddress) && !node->getOpCode().isIndirect()
-        && !cg->getConditionalMovesEvaluationMode()) {
+    // A site data cell has no static address: it is addressed through its writable data snippet
+    if (symbol->isStatic() && !symbol->isSiteDataCell() && !symRef->isUnresolved()
+        && !cg->comp()->compileRelocatableCode() && cg->canUseRelativeLongInstructions(staticAddress)
+        && !node->getOpCode().isIndirect() && !cg->getConditionalMovesEvaluationMode()) {
         TR::InstOpCode::Mnemonic op = node->getSize() == 8 ? TR::InstOpCode::STGRL : TR::InstOpCode::STRL;
 
         TR::Register *sourceRegister = cg->evaluate(valueChild);
@@ -11525,7 +11527,10 @@ TR::Register *OMR::Z::TreeEvaluator::loadaddrEvaluator(TR::Node *node, TR::CodeG
             else {
                 // Generate Static Address into a register
                 TR::StaticSymbol *sym = node->getSymbol()->getStaticSymbol();
-                if (sym && sym->isStartPC()) {
+                if (sym && sym->isSiteDataCell()) {
+                    cursor = generateRILInstruction(cg, TR::InstOpCode::LARL, node, targetRegister,
+                        cg->findOrCreateSiteDataCell(node, symRef));
+                } else if (sym && sym->isStartPC()) {
                     cursor = generateRILInstruction(cg, TR::InstOpCode::LARL, node, targetRegister,
                         node->getSymbolReference(), reinterpret_cast<void *>(sym->getStaticAddress()), NULL);
                 } else if (cg->needRelocationsForBodyInfoData() && sym && sym->isRecompilationCounter()) {

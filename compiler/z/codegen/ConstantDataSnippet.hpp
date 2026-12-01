@@ -135,10 +135,17 @@ public:
  * WritableDataSnippet is used to hold patchable data
  */
 class S390WritableDataSnippet : public TR::S390ConstantDataSnippet {
+    // The snippet is a site data cell that holds class pointers written at run time
+    bool _isClassPointerCell;
+
 public:
     S390WritableDataSnippet(TR::CodeGenerator *cg, TR::Node *, void *c, uint16_t size);
 
     virtual Kind getKind() { return IsWritableData; }
+
+    void setIsClassPointerCell() { _isClassPointerCell = true; }
+
+    virtual uint8_t *emitSnippetBody();
 };
 } // namespace TR
 

@@ -764,6 +764,18 @@ public:
     void flagConstRefSymbol(void *addr, TR::Symbol *sym);
 
     TR::SymbolReference *createKnownStaticDataSymbolRef(void *counterAddress, TR::DataType type);
+
+    /**
+     * \brief
+     *    Creates a symbol reference to a new, zero-initialized, single-slot mutable data cell
+     *    that the code generator allocates inside the compiled body (for example a per-site
+     *    cache slot). Each call creates a distinct cell. Use ordinary loads and stores of
+     *    \p type through the returned symbol reference to read and write the cell.
+     *
+     * \param type
+     *    The data type of the cell. Only TR::Int32, TR::Int64 and TR::Address are supported.
+     */
+    TR::SymbolReference *createSiteDataCellSymbolRef(TR::DataType type);
 #ifdef TR_ALLOW_NON_CONST_KNOWN_OBJECTS
     TR::SymbolReference *createKnownStaticDataSymbolRef(void *counterAddress, TR::DataType type,
         TR::KnownObjectTable::Index knownObjectIndex);

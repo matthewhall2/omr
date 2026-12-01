@@ -413,7 +413,33 @@ uint8_t *TR::S390EyeCatcherDataSnippet::emitSnippetBody()
 
 TR::S390WritableDataSnippet::S390WritableDataSnippet(TR::CodeGenerator *cg, TR::Node *n, void *c, uint16_t size)
     : TR::S390ConstantDataSnippet(cg, n, c, size)
+    , _isClassPointerCell(false)
 {}
+
+uint8_t *TR::S390WritableDataSnippet::emitSnippetBody()
+{
+    uint8_t *cursor = cg()->getBinaryBufferCursor();
+    uint8_t *end = TR::S390ConstantDataSnippet::emitSnippetBody();
+
+    if (_isClassPointerCell) {
+        // Register the slot under the dummy class key (-1), like the x86 class-address data snippet. When any class is
+        // unloaded, the slots registered under this key that hold that class are set to -1, which no class matches.
+        bool needRelocation = TR::Compiler->cls.classUnloadAssumptionNeedsRelocation(comp());
+        if (needRelocation && !comp()->compileRelocatableCode()) {
+            cg()->addExternalRelocation(TR::ExternalRelocation::create(cursor, NULL, TR_ClassUnloadAssumption, cg()),
+                __FILE__, __LINE__, getNode());
+        }
+
+        if (!needRelocation) {
+            if (_length == 8)
+                cg()->jitAddPicToPatchOnClassUnload((void *)-1, (void *)cursor);
+            else
+                cg()->jitAdd32BitPicToPatchOnClassUnload((void *)-1, (void *)cursor);
+        }
+    }
+
+    return end;
+}
 
 void TR_Debug::print(OMR::Logger *log, TR::S390ConstantDataSnippet *snippet)
 {

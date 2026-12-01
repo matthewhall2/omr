@@ -693,6 +693,21 @@ public:
 
     TR::S390WritableDataSnippet *CreateWritableConstant(TR::Node *);
 
+    /**
+     * \brief
+     *    Finds or creates the zero-initialized writable data snippet that backs a site data cell
+     *    symbol (see TR::SymbolReferenceTable::createSiteDataCellSymbolRef). One snippet is created
+     *    per cell symbol, so every load and store through the same symbol reference addresses the
+     *    same slot in the compiled body.
+     *
+     * \param node
+     *    The load or store node that is being evaluated.
+     *
+     * \param symRef
+     *    The symbol reference of the cell. Its symbol must satisfy isSiteDataCell().
+     */
+    TR::S390WritableDataSnippet *findOrCreateSiteDataCell(TR::Node *node, TR::SymbolReference *symRef);
+
     // OutOfLineCodeSection List functions
     TR::list<TR_S390OutOfLineCodeSection *> &getS390OutOfLineCodeSectionList() { return _outOfLineCodeSectionList; }
 
@@ -897,6 +912,7 @@ private:
     TR::Instruction *_methodEnd;
 
     TR::list<TR::S390WritableDataSnippet *> _writableList;
+    TR::list<std::pair<TR::Symbol *, TR::S390WritableDataSnippet *> > _siteDataCellList;
     TR::list<TR_S390OutOfLineCodeSection *> _outOfLineCodeSectionList;
 
     CS2::HashTable<TR::Register *, TR::RealRegister::RegNum, TR::Allocator> _previouslyAssignedTo;

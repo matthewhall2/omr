@@ -432,6 +432,7 @@ OMR::Z::CodeGenerator::CodeGenerator(TR::Compilation *comp)
     , _constantHashCur(_constantHash)
     , _constantList(getTypedAllocator<TR::S390ConstantDataSnippet *>(comp->allocator()))
     , _writableList(getTypedAllocator<TR::S390WritableDataSnippet *>(comp->allocator()))
+    , _siteDataCellList(getTypedAllocator<std::pair<TR::Symbol *, TR::S390WritableDataSnippet *> >(comp->allocator()))
     , _transientLongRegisters(comp->trMemory())
     , _snippetDataList(getTypedAllocator<TR::S390ConstantDataSnippet *>(comp->allocator()))
     , _outOfLineCodeSectionList(getTypedAllocator<TR_S390OutOfLineCodeSection *>(comp->allocator()))
@@ -3351,6 +3352,31 @@ TR::S390WritableDataSnippet *OMR::Z::CodeGenerator::CreateWritableConstant(TR::N
     } else {
         return (TR::S390WritableDataSnippet *)self()->Create4ByteConstant(node, 0, true);
     }
+}
+
+TR::S390WritableDataSnippet *OMR::Z::CodeGenerator::findOrCreateSiteDataCell(TR::Node *node,
+    TR::SymbolReference *symRef)
+{
+    TR::Symbol *sym = symRef->getSymbol();
+    TR_ASSERT_FATAL(sym->isSiteDataCell(), "findOrCreateSiteDataCell: symbol %p is not a site data cell", sym);
+
+    for (auto it = _siteDataCellList.begin(); it != _siteDataCellList.end(); ++it) {
+        if (it->first == sym)
+            return it->second;
+    }
+
+    // The snippet constructor only copies initial data when it is given a source buffer, so supply
+    // an explicit zero.
+    uint64_t zero = 0;
+    uint16_t size = static_cast<uint16_t>(sym->getSize());
+    TR_ASSERT_FATAL(size == 4 || size == 8, "findOrCreateSiteDataCell: unsupported cell size %u", size);
+
+    TR::S390WritableDataSnippet *cell
+        = static_cast<TR::S390WritableDataSnippet *>(self()->CreateConstant(node, &zero, size, true));
+    if (sym->getDataType() == TR::Address)
+        cell->setIsClassPointerCell();
+    _siteDataCellList.push_back(std::make_pair(sym, cell));
+    return cell;
 }
 
 TR::S390ConstantDataSnippet *OMR::Z::CodeGenerator::getFirstConstantData()

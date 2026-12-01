@@ -556,6 +556,17 @@ OMR::Z::MemoryReference::MemoryReference(TR::Node *rootLoadOrStore, TR::CodeGene
                 TR::UnresolvedDataSnippet *uds
                     = self()->createUnresolvedDataSnippet(rootLoadOrStore, cg, symRef, tempReg, isStore);
                 self()->createPatchableDataInLitpool(rootLoadOrStore, cg, tempReg, uds);
+            } else if (symbol->isSiteDataCell()) {
+                // The cell lives in a writable data snippet inside the compiled body, so there is no static address
+                // to materialize. Point the base register at the snippet and access the slot at displacement 0.
+                TR::Register *cellAddressReg = isStore ? cg->allocateRegister() : tempReg;
+                TR::S390WritableDataSnippet *cell = cg->findOrCreateSiteDataCell(rootLoadOrStore, symRef);
+                generateRILInstruction(cg, TR::InstOpCode::LARL, rootLoadOrStore, cellAddressReg, cell);
+                self()->setBaseRegister(cellAddressReg, cg);
+                if (isStore)
+                    cg->stopUsingRegister(_baseRegister);
+                _baseNode = NULL;
+                cg->stopUsingRegister(tempReg);
             } else {
                 // symbol is resolved
                 if (isStore) {
